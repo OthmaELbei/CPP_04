@@ -6,7 +6,7 @@
 /*   By: oelbied <oelbied@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/05 10:32:28 by oelbied           #+#    #+#             */
-/*   Updated: 2025/12/05 15:41:34 by oelbied          ###   ########.fr       */
+/*   Updated: 2025/12/06 11:47:38 by oelbied          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,89 +21,101 @@ public:
     virtual void unequip(int idx) = 0;
     virtual void use(int idx, ICharacter &target) = 0;
 };
-class Character:ICharacter
+class Character : public ICharacter
 {
-    private:
+private:
     std::string name;
     AMateria *Inventory[4];
-    public:
+
+public:
     Character();
     Character(std::string const &name);
     Character(const Character &op);
     ~Character();
-    virtual std::string const &getName() const;
-    virtual void equip(AMateria *m);
-    virtual void unequip(int idx);
-    virtual void use(int idx, ICharacter &target);
-    
+    std::string const &getName() const;
+    void equip(AMateria *m);
+    void unequip(int idx);
+    void use(int idx, ICharacter &target);
 };
-Character::Character(std::string const &name):Character(name)
+Character::Character(std::string const &name) : name(name)
 {
-   for (size_t i = 0; i < 4; i++)
+    for (size_t i = 0; i < 4; i++)
     {
-        Inventory[i]=NULL;
+        Inventory[i] = NULL;
     }
 }
 Character::~Character()
 {
-      for (size_t i = 0; i < 4; i++)
+    for (size_t i = 0; i < 4; i++)
         delete Inventory[i];
 }
- std::string const &Character::getName() const
- {
+std::string const &Character::getName() const
+{
     return name;
- }
- Character::Character(const  Character &op)
- {
-       for(int i = 0;i < 4 ; i++)
-       {
-        if(op.Inventory[i])
+}
+Character::Character(const Character &op) : name(op.name)
+{
+    for (int i = 0; i < 4; i++)
+    {
+        if (op.Inventory[i])
         {
-            Inventory[i]=op.Inventory[i]->clone();
+            Inventory[i] = op.Inventory[i]->clone();
         }
         else
         {
-            Inventory[i]=nullptr;
+            Inventory[i] = nullptr;
         }
-       }
- }
+    }
+}
 Character &Character::operator=(const Character &op)
- {
-       if(this != &op)
-       {
-        for(int i = 0;i < 4 ; i++)
-       {
-        if(op.Inventory[i])
+{
+    if (this != &op)
+    {
+        for (int i = 0; i < 4; i++)
         {
-            delete Inventory[i];
-           Inventory[i]=op.Inventory[i]->clone();
+            if (op.Inventory[i])
+            {
+                delete Inventory[i];
+                Inventory[i] = op.Inventory[i]->clone();
+            }
+            else
+            {
+                Inventory[i] = nullptr;
+            }
         }
-        else
-        {
-            Inventory[i]=nullptr;
-        }
-       }
-       }
+    }
     return *this;
- }
-  void Character::equip(AMateria *m)
- {
+}
+
+void Character::unequip(int idx)
+{
+    if (idx >= 0 && idx < 4)
+        Inventory[idx] = NULL;
+}
+void Character::use(int idx, ICharacter &target)
+{
+    if (idx >= 0 && idx < 4 && Inventory[idx])
+        Inventory[idx]->use(target);
+}
+
+void Character::equip(AMateria *m)
+{
     if (!m)
     {
         return;
-        /* code */
     }
-    
-    for(int i = 0;i < 4 ; i++)
+
+    for (int i = 0; i < 4; i++)
     {
-        if(!Inventory[i])
+        if (!Inventory[i])
         {
             Inventory[i] = m;
             return;
-        }   
+        }
     }
     delete m;
 }
+
 class AMateria
 {
 protected:
@@ -118,7 +130,6 @@ public:
 
 AMateria::AMateria(std::string const &type) : type(type)
 {
-   
 }
 std::string const &AMateria::getType() const
 {
@@ -143,8 +154,8 @@ Ice::Ice(const Ice &op) : AMateria(op.type)
 }
 Ice &Ice::operator=(const Ice &op)
 {
-    if(this != &op)
-        this->type =op.type;
+    if (this != &op)
+        this->type = op.type;
     return *this;
 }
 
@@ -176,8 +187,8 @@ Cure::Cure(const Cure &op) : AMateria(op.type)
 }
 Cure &Cure::operator=(const Cure &op)
 {
-        if(this != &op)
-        this->type =op.type;
+    if (this != &op)
+        this->type = op.type;
     return *this;
 }
 
@@ -193,103 +204,104 @@ void Cure::use(ICharacter &target)
 class IMateriaSource
 {
 public:
-virtual ~IMateriaSource() {}
-virtual void learnMateria(AMateria*) = 0;
-virtual AMateria* createMateria(std::string const & type) = 0;
+    virtual ~IMateriaSource() {}
+    virtual void learnMateria(AMateria *) = 0;
+    virtual AMateria *createMateria(std::string const &type) = 0;
 };
 class MateriaSource : public IMateriaSource
 {
-    private:
-        AMateria* slots[4];
-    public:
+private:
+    AMateria *slots[4];
+
+public:
     MateriaSource();
     virtual ~MateriaSource();
     MateriaSource(const MateriaSource &op);
     MateriaSource &operator=(const MateriaSource &op);
-    virtual void learnMateria(AMateria* m);
-    virtual AMateria* createMateria(std::string const & type);
-    
+    void learnMateria(AMateria *m);
+    AMateria *createMateria(std::string const &type);
 };
 MateriaSource::~MateriaSource()
 {
-    for(int i = 0;i < 4 ; i++)
-    delete slots[i];
+    for (int i = 0; i < 4; i++)
+        delete slots[i];
 }
 MateriaSource::MateriaSource()
 {
-    for(int i = 0;i < 4 ; i++)
-    slots[i] = nullptr;
+    for (int i = 0; i < 4; i++)
+        slots[i] = NULL;
 }
- MateriaSource::MateriaSource(const MateriaSource &op)
- {
-       for(int i = 0;i < 4 ; i++)
-       {
-        if(op.slots[i])
-        {
-            slots[i]=op.slots[i]->clone();
-        }
-        else
-        {
-            slots[i]=nullptr;
-        }
-       }
- }
- MateriaSource & MateriaSource::operator=(const MateriaSource &op)
- {
-       if(this != &op)
-       {
-        for(int i = 0;i < 4 ; i++)
-       {
-        if(op.slots[i])
-        {
-            delete slots[i];
-            slots[i]=op.slots[i]->clone();
-        }
-        else
-        {
-            slots[i]=nullptr;
-        }
-       }
-       }
-    return *this;
- }
- void  MateriaSource::learnMateria(AMateria* m)
- {
-    for(int i = 0;i < 4 ; i++)
+MateriaSource::MateriaSource(const MateriaSource &op)
+{
+    for (int i = 0; i < 4; i++)
     {
-        if(!slots[i])
+        if (op.slots[i])
+        {
+            slots[i] = op.slots[i]->clone();
+        }
+        else
+        {
+            slots[i] = NULL;
+        }
+    }
+}
+MateriaSource &MateriaSource::operator=(const MateriaSource &op)
+{
+    if (this != &op)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            if (op.slots[i])
+            {
+                delete slots[i];
+                slots[i] = op.slots[i]->clone();
+            }
+            else
+            {
+                slots[i] = NULL;
+            }
+        }
+    }
+    return *this;
+}
+void MateriaSource::learnMateria(AMateria *m)
+{
+    for (int i = 0; i < 4; i++)
+    {
+        if (!slots[i])
         {
             slots[i] = m;
             return;
-        }   
-        else
-            delete m;
+        }
+        // else
     }
- }
- AMateria*  MateriaSource::createMateria(std::string const & type)
- {
-      for(int i = 0;i < 4 ; i++)
+    delete m;
+}
+AMateria *MateriaSource::createMateria(std::string const &type)
+{
+    for (int i = 0; i < 4; i++)
     {
-        if(slots[i] && slots[i]->getType() == type)
+        if (slots[i] && slots[i]->getType() == type)
             return slots[i]->clone();
     }
     return NULL;
- }
+}
 int main()
 {
-IMateriaSource* src = new MateriaSource();
-src->learnMateria(new Ice());
-src->learnMateria(new Cure());
-ICharacter* me = new Character("me");
-AMateria* tmp;
-tmp = src->createMateria("ice");
-me->equip(tmp);
-tmp = src->createMateria("cure");
-me->equip(tmp);
-ICharacter* bob = new Character("bob");
-me->use(0, *bob);
-me->use(1, *bob);
-delete bob;
-delete me;
-delete src;
-return 0;}
+    IMateriaSource *src = new MateriaSource();
+    src->learnMateria(new Ice());
+    src->learnMateria(new Cure());
+    ICharacter *me = new Character("me");
+    AMateria *tmp;
+    tmp = src->createMateria("ice");
+    me->equip(tmp);
+    tmp = src->createMateria("cure");
+    me->equip(tmp);
+    ICharacter *bob = new Character("bob");
+    me->use(0, *bob);
+    me->use(1, *bob);
+    delete bob;
+    delete me;
+    delete src;
+    return 0;
+}
